@@ -1,0 +1,59 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Role {
+  id    Int       @id @default(autoincrement()) @map("id")
+  name  String    @unique @map("name")
+  usuarios Usuario[]
+
+  @@map("roles")
+}
+
+model Usuario {
+  id        Int      @id @default(autoincrement()) @map("id")
+  nombre    String?  @map("nombre")
+  email     String   @unique @map("email")
+  password  String   @map("password")
+  cedula    String?  @map("cedula")
+  telefono  String?  @map("telefono")
+  roleId    Int?     @map("role_id")
+  role      Role?    @relation(fields: [roleId], references: [id])
+  createdAt DateTime? @map("created_at")
+  recoveryTokens RecoveryToken[]
+
+  @@map("usuarios")
+}
+
+model RecoveryToken {
+  id        Int      @id @default(autoincrement()) @map("id")
+  userId    Int      @map("user_id")
+  token     String   @unique @map("token")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user Usuario @relation(fields: [userId], references: [id])
+
+  @@map("recovery_tokens")
+}
+
+model Turno {
+  id           String   @id @map("id")
+  tramiteId    String   @map("tramite_id")
+  tramiteNombre String  @map("tramite_nombre")
+  fecha        DateTime @map("fecha")
+  hora         String   @map("hora")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@map("turnos")
+}
