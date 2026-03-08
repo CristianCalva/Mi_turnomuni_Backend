@@ -34,6 +34,17 @@ model Usuario {
 
   @@map("usuarios")
 }
+model Tramite {
+  id          String   @id @default(uuid())
+  nombre      String
+  descripcion String?
+  // ... otros campos
+  
+  // 👇 Relación inversa (opcional pero recomendada)
+  turnos      Turno[]
+
+  @@map("tramites")
+}
 
 model RecoveryToken {
   id        Int      @id @default(autoincrement()) @map("id")
@@ -54,6 +65,7 @@ model Turno {
   fecha        DateTime @map("fecha")
   hora         String   @map("hora")
   createdAt    DateTime @default(now()) @map("created_at")
+  tramite      Tramite?  @relation(fields: [tramiteId], references: [id])
 
   @@map("turnos")
 }
