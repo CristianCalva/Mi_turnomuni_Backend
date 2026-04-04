@@ -26,6 +26,9 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+// 🆕 Servir archivos estáticos (para acceder a documentos subidos)
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
 // Rutas existentes
 app.use('/api/auth', authRoutes);
 app.use('/auth', authRoutes);

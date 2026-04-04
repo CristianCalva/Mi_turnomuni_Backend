@@ -5,6 +5,7 @@ const prisma = require('../config/prismaClient');
 const { cache } = require('../config/redis');
 const { emailQueueService } = require('../queues/emailQueue');
 const DataLoader = require('dataloader');
+const authMiddleware = require('../middleware/auth.middleware');
 
 // ========================================
 // 🔹 HELPER: DataLoader para usuarios (evita N+1)
@@ -199,6 +200,12 @@ router.patch('/:id', async (req, res) => {
   const { fecha, hora } = req.body;
 
   try {
+    // Permisos: sólo usuarios con roleName 'funcionario' pueden modificar turnos
+    const requesterRoleName = req.user && (req.user.roleName || req.user.role) ? (req.user.roleName || req.user.role) : null;
+    if (!requesterRoleName || String(requesterRoleName).toLowerCase() !== 'funcionario') {
+      return res.status(403).json({ success: false, error: 'No tiene permisos para modificar este turno' });
+    }
+
     const turnoActualizado = await prisma.turno.update({
       where: { id },
       data: {
@@ -294,4 +301,45 @@ router.get('/demo/dataloader', async (req, res) => {
     });
   }
 });
+
+// ========================================
+// 🔹 POST /:id/documento - Subir documento adjunto (NUEVO)
+// ========================================
+// ⚠️ Esta ruta va FUERA de cualquier otra ruta, al final del archivo
+const upload = require('../middleware/upload.middleware');
+
+router.post('/:id/documento', 
+  authMiddleware, 
+  upload.single('documento'), 
+  async (req, res) => {
+    const startTime = Date.now();
+    try {
+      const { id } = req.params;
+      
+      const turno = await prisma.turno.findUnique({ where: { id } });
+      if (!turno) {
+        return res.status(404).json({ success: false, error: 'Turno no encontrado' });
+      }
+      
+      if (!req.file) {
+        return res.status(400).json({ success: false, error: 'No se recibió ningún archivo' });
+      }
+
+      const documentoPath = `/uploads/documentos/${req.file.filename}`;
+      const endTime = Date.now();
+      
+      res.json({
+        success: true,
+        message: 'Documento subido exitosamente',
+        data: {
+          documento: documentoPath
+        }
+      });
+    } catch (err) {
+      console.error('Error uploading documento:', err);
+      res.status(500).json({ success: false, error: 'Error al subir el documento' });
+    }
+  }
+);
+
 module.exports = router;

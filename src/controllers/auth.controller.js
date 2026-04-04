@@ -3,6 +3,13 @@ const prisma = require('../config/prismaClient');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 
+function getRoleName(roleId, roleObj) {
+  if (roleId === 2) return 'FUNCIONARIO';
+  if (roleId === 1) return 'CIUDADANO';
+  if (roleObj && roleObj.name) return String(roleObj.name).toUpperCase();
+  return null;
+}
+
 // ============================================
 // Registrar nuevo usuario
 // ============================================
@@ -54,8 +61,10 @@ exports.register = async (req, res) => {
       },
     });
 
+    const roleName = getRoleName(user.roleId, user.role);
+
     const token = jwt.sign(
-      { id: user.id, role: user.roleId },
+      { id: user.id, role_id: user.roleId, roleName },
       process.env.JWT_SECRET,
       { expiresIn: '1h' }
     );
@@ -69,7 +78,7 @@ exports.register = async (req, res) => {
         cedula: user.cedula,
         telefono: user.telefono,
         role_id: user.roleId,
-        role_name: user.role?.name || null,
+        roleName,
       },
     });
   } catch (error) {
@@ -99,8 +108,10 @@ exports.login = async (req, res) => {
       return res.status(400).json({ message: 'Contraseña incorrecta' });
     }
 
+    const roleName = getRoleName(user.roleId, user.role);
+
     const token = jwt.sign(
-      { id: user.id, role: user.roleId },
+      { id: user.id, role_id: user.roleId, roleName },
       process.env.JWT_SECRET,
       { expiresIn: '1h' }
     );
@@ -114,7 +125,7 @@ exports.login = async (req, res) => {
         cedula: user.cedula,
         telefono: user.telefono,
         role_id: user.roleId,
-        role_name: user.role?.name || null,
+        roleName,
       },
     });
   } catch (error) {
@@ -222,5 +233,19 @@ exports.recoverReset = async (req, res) => {
   } catch (error) {
     console.error('Error en recoverReset:', error);
     res.status(500).json({ message: 'Error al resetear contraseña' });
+  }
+};
+
+// ============================================
+// Obtener el usuario actual (desde middleware)
+// ============================================
+exports.me = async (req, res) => {
+  try {
+    if (!req.user) return res.status(401).json({ message: 'No autenticado' });
+    // `auth.middleware` ya intenta cargar el usuario desde la BD y normalizar `roleName`
+    return res.json({ user: req.user });
+  } catch (err) {
+    console.error('Error en me:', err);
+    res.status(500).json({ message: 'Error al obtener usuario' });
   }
 };
